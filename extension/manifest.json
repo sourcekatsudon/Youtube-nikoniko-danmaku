@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Danmaku - ニコニコ風コメント",
+  "version": "1.1.1",
+  "description": "YouTube の通常動画コメント・ライブチャット・チャットリプレイを弾幕表示します。",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "YouTube 弾幕コメント設定",
+    "default_popup": "src/popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://www.youtube.com/live_chat*",
+        "https://www.youtube.com/live_chat_replay*",
+        "https://youtube.com/live_chat*",
+        "https://youtube.com/live_chat_replay*"
+      ],
+      "js": [
+        "src/shared/settings.js",
+        "src/shared/message.js",
+        "src/shared/danmaku-engine.js",
+        "src/shared/navigation.js",
+        "src/shared/vod-comments.js",
+        "src/content/player-toggle.js",
+        "src/content/overlay-renderer.js"
+      ],
+      "css": [
+        "src/content/overlay.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/live_chat*",
+        "https://www.youtube.com/live_chat_replay*",
+        "https://youtube.com/live_chat*",
+        "https://youtube.com/live_chat_replay*"
+      ],
+      "js": [
+        "src/shared/message.js",
+        "src/content/chat-observer.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

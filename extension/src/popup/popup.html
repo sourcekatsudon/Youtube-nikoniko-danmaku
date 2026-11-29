@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube 弾幕コメント設定</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="popup-root">
+    <header class="popup-header">
+      <div class="title-block">
+        <h1>YouTube 弾幕コメント</h1>
+        <p class="subtitle">通常動画 / ライブ / チャットリプレイ</p>
+      </div>
+      <label class="toggle-switch" aria-label="弾幕表示のオン・オフ">
+        <input type="checkbox" id="enabled" />
+        <span class="toggle-slider"></span>
+      </label>
+    </header>
+
+    <section class="preview-box" aria-label="表示プレビュー">
+      <span id="previewText" class="preview-text">弾幕プレビュー 888888 😂</span>
+    </section>
+
+    <form id="settingsForm" class="settings-form">
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="fontSize">文字サイズ</label>
+          <output id="fontSizeValue" for="fontSize">26px</output>
+        </div>
+        <input type="range" id="fontSize" min="16" max="48" step="2" value="26" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="speed">流れる速度</label>
+          <output id="speedValue" for="speed">1.0倍</output>
+        </div>
+        <input type="range" id="speed" min="0.5" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="opacity">不透明度</label>
+          <output id="opacityValue" for="opacity">90%</output>
+        </div>
+        <input type="range" id="opacity" min="0.2" max="1.0" step="0.05" value="0.9" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="maxComments">同時表示上限（密度）</label>
+          <output id="maxCommentsValue" for="maxComments">60件</output>
+        </div>
+        <input type="range" id="maxComments" min="5" max="80" step="5" value="60" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="color">文字色（任意）</label>
+          <span class="color-readout">
+            <input type="color" id="color" value="#FFFFFF" aria-label="文字色を選択" />
+            <code id="colorValue">#FFFFFF</code>
+          </span>
+        </div>
+        <div id="colorPresets" class="color-presets" role="group" aria-label="文字色プリセット">
+          <button type="button" class="color-swatch" data-color="#FFFFFF" title="白" aria-label="白"></button>
+          <button type="button" class="color-swatch" data-color="#FFF176" title="黄" aria-label="黄"></button>
+          <button type="button" class="color-swatch" data-color="#80DEEA" title="水色" aria-label="水色"></button>
+          <button type="button" class="color-swatch" data-color="#F48FB1" title="ピンク" aria-label="ピンク"></button>
+          <button type="button" class="color-swatch" data-color="#A5D6A7" title="緑" aria-label="緑"></button>
+          <button type="button" class="color-swatch" data-color="#FFCC80" title="オレンジ" aria-label="オレンジ"></button>
+        </div>
+      </div>
+
+      <footer class="popup-footer">
+        <button type="button" id="resetButton" class="reset-btn">初期設定に戻す</button>
+        <span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>
+      </footer>
+    </form>
+
+    <p class="footnote">
+      通常動画は取得済みの実コメントを繰り返して弾幕表示します。時刻付きコメントは該当箇所を優先。設定は保存されます。
+    </p>
+  </main>
+
+  <script src="../shared/settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
