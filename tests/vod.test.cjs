@@ -1,0 +1,19 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const api=require('../extension/src/shared/vod-comments.js');
+const runVodTests=function runVodTests(api,assert){
+  let count=0;
+  const test=(name,fn)=>{fn();count++;};
+  test("timestamps",()=>{assert(api.timestamp("3:25 ここ好き")===205);assert(api.timestamp("1:02:03")===3723);assert(api.timestamp("no timestamp")===null);assert(api.timestamp("9:99")===null);});
+  test("entity and old comments",()=>{const rows=api.commentsFromJSON({a:{commentEntityPayload:{properties:{commentId:"a",content:{content:"草"}}}},b:{commentRenderer:{contentText:{runs:[{text:"すごい"},{text:"！"}]}}}});assert(rows.length===2&&rows[0].text==="草"&&rows[1].text==="すごい！");});
+  test("strict comment continuation",()=>{const token=t=>({continuationItemRenderer:{continuationEndpoint:{continuationCommand:{token:t}}}});assert(api.continuation({a:{itemSectionRenderer:{sectionIdentifier:"comment-item-section",contents:[{commentThreadRenderer:{replies:token("wrong-reply")}},token("right")]}}})==="right");assert(api.continuation({a:{appendContinuationItemsAction:{targetId:"watch-next-feed",continuationItems:[token("wrong")]}}})===null);assert(api.continuation({a:{appendContinuationItemsAction:{targetId:"comments-section",continuationItems:[token("next")]}}})==="next");});
+  test("watch JSON and braces",()=>{const d=api.watchData('ytcfg.set({"INNERTUBE_CONTEXT":{"client":{"clientVersion":"2.20260101.00.00"}},"INNERTUBE_API_KEY":"abcdef123456"});var ytInitialData = {"x":"} \\" {","y":{"z":1}};');assert(d.initial.y.z===1&&d.context.client.clientName==="WEB"&&d.key==="abcdef123456");});
+  test("pool bounded and deduped",()=>{const p=api.createPool();p.add([{text:"草"},{text:" 草 "},{text:"3:25 いいね"}]);assert(p.size===2);p.add(Array.from({length:900},(_,i)=>({text:"comment "+i})));assert(p.size===500);});
+  test("safe text and emoji",()=>{assert(api.normalize("😀<img onerror=alert(1)>")==="😀<img onerror=alert(1)>");assert(Array.from(api.normalize("😀".repeat(200))).length===160);});
+  test("deterministic dense repeat and timestamp",()=>{const rows=[{text:"あ",at:null},{text:"い",at:null},{text:"う",at:null},{text:"0:02 ここ",at:2}];const run=()=>{const s=api.createSchedule();let all=[];for(let i=0;i<=30;i++)all.push(...s.tick({videoId:"video",time:i/10,duration:100,wall:i*100,density:60,rows,budget:8}).items.map(x=>x.text));return all;};const a=run(),b=run();assert(a.join()===b.join()&&a.length>=20&&a.filter(x=>x==="0:02 ここ").length===1&&a.filter(x=>x==="あ").length>1);});
+  test("seek clears and no backlog burst",()=>{const s=api.createSchedule(),rows=[{text:"a",at:null},{text:"b",at:null},{text:"c",at:null}];s.tick({videoId:"v",time:0,duration:100,wall:0,rows});const r=s.tick({videoId:"v",time:75,duration:100,wall:100,rows,budget:3});assert(r.reset&&r.items.length<=3);});
+  test("DOM fallback",()=>{const doc={querySelectorAll:()=>[{textContent:"普通のコメント"},{textContent:"  "}]};assert(api.readDOM(doc).length===1);});
+  test("source pause ad live and video switch",()=>{const doc={hidden:false,querySelector:()=>null,querySelectorAll:()=>[{textContent:"実コメント"}]};const source=api.createSource({window:{},document:doc});const v={duration:100,currentTime:3,playbackRate:1,paused:false,seeking:false};const p={videoId:"abcdefghijk",video:v,enabled:true,wall:1000,density:60,budget:8};assert(source.poll(p).items.length===1);v.paused=true;assert(source.poll({...p,wall:1200}).items.length===0);v.paused=false;assert(!source.poll({...p,live:true}).active);assert(!source.poll({...p,player:{classList:{contains:x=>x==="ad-showing"}}}).active);doc.querySelectorAll=()=>[];assert(source.poll({...p,videoId:"lmnopqrstuv",wall:2000}).count===0);});
+  return count;
+};
+test('VOD comment parsing, timing, density, navigation, and playback',()=>assert.equal(runVodTests(api,assert.ok),10));
