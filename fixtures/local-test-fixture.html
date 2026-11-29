@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja" data-yt-danmaku-fixture-host="true">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Danmaku ローカルDOMテストフィクスチャ</title>
+  <link rel="stylesheet" href="../extension/src/content/overlay.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0f1115;
+      color: #f0f2f6;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 8px; font-size: 18px; }
+    .hint { margin: 0 0 14px; font-size: 12px; color: #9aa3b5; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 16px;
+      align-items: start;
+    }
+    .layout.theater-mode {
+      grid-template-columns: 1fr;
+    }
+    #movie_player {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at 30% 30%, #2a3b5c, #111622 70%);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #2b3342;
+    }
+    .layout.theater-mode #movie_player {
+      aspect-ratio: 21 / 9;
+    }
+    .video-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+    .ytp-chrome-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 56px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 59;
+      font-size: 13px;
+    }
+    ytd-live-chat-frame {
+      display: block;
+      width: 100%;
+      height: 480px;
+      border: 1px solid #2b3342;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #171b22;
+    }
+    ytd-live-chat-frame[hidden],
+    ytd-live-chat-frame[collapsed] {
+      display: none;
+    }
+    #chatframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .toolbar {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      background: #232a36;
+      color: #f0f2f6;
+      border: 1px solid #394356;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #2f3848; }
+    .settings-bar {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #171b22;
+      border: 1px solid #2b3342;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .status-log {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #13171e;
+      border: 1px solid #262e3d;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #a4d4ff;
+    }
+  </style>
+</head>
+<body>
+  <h1>YouTube Danmaku ローカルDOMテストフィクスチャ</h1>
+  <p class="hint">
+    ローカルHTTPサーバー（例: <code>python3 -m http.server</code>）経由で開くと、同一オリジン <code>iframe#chatframe</code> による実際の <code>postMessage</code> ハンドシェイク・弾幕描画・XSS耐性・シアター/フルスクリーン・iframe再生成を手動検証できます。
+  </p>
+
+  <div id="layout" class="layout">
+    <div>
+      <div id="movie_player" class="html5-video-player">
+        <div class="video-stage">Simulated YouTube Player (<span id="videoLabel">video-live-1</span>)</div>
+        <div class="ytp-chrome-bottom">
+          <span>▶ 擬似プレイヤーコントロール（弾幕はここに重なりません）</span>
+          <span id="statusIndicator">状態: 初期化中</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnSendOne">通常コメント送信</button>
+        <button id="btnSendRepeat">重複テキスト送信（草×3）</button>
+        <button id="btnSendEmoji">絵文字コメント送信</button>
+        <button id="btnSendBurst">バースト送信（50件）</button>
+        <button id="btnSendXss">悪意あるHTML/XSS文字列送信</button>
+        <button id="btnSpoof">不正postMessage送信（拒否確認）</button>
+        <button id="btnTheater">シアター切替</button>
+        <button id="btnFullscreen">フルスクリーン</button>
+        <button id="btnNavigate">SPA動画遷移</button>
+        <button id="btnReplaceIframe">iframe再生成</button>
+        <button id="btnToggleUnavailable">チャット無効化トグル</button>
+        <button id="btnReplayMode">チャットリプレイ切替</button>
+      </div>
+
+      <div class="settings-bar">
+        <label><input type="checkbox" id="optEnabled" checked /> 弾幕ON</label>
+        <label>文字サイズ <input type="range" id="optFontSize" min="16" max="48" step="2" value="26" /></label>
+        <label>速度 <input type="range" id="optSpeed" min="0.5" max="2.5" step="0.1" value="1.0" /></label>
+        <label>不透明度 <input type="range" id="optOpacity" min="0.2" max="1.0" step="0.05" value="0.9" /></label>
+        <label>上限 <input type="range" id="optMax" min="5" max="80" step="5" value="30" /></label>
+        <label>色 <input type="color" id="optColor" value="#ffffff" /></label>
+      </div>
+
+      <div id="statusLog" class="status-log">Ready</div>
+    </div>
+
+    <div id="chatMount">
+      <ytd-live-chat-frame id="chatFrameHost">
+        <iframe id="chatframe" src="./mock-chat-frame.html?mode=live" title="Mock YouTube Live Chat"></iframe>
+      </ytd-live-chat-frame>
+    </div>
+  </div>
+
+  <script src="../extension/src/shared/settings.js"></script>
+  <script src="../extension/src/shared/message.js"></script>
+  <script src="../extension/src/shared/danmaku-engine.js"></script>
+  <script src="../extension/src/shared/navigation.js"></script>
+  <script src="../extension/src/content/overlay-renderer.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const statusLog = document.getElementById('statusLog');
+      const statusIndicator = document.getElementById('statusIndicator');
+      const videoLabel = document.getElementById('videoLabel');
+      const layout = document.getElementById('layout');
+      const moviePlayer = document.getElementById('movie_player');
+      const chatMount = document.getElementById('chatMount');
+
+      let videoCounter = 1;
+      let commentSeq = 1;
+      let chatMode = 'live';
+
+      function log(msg) {
+        const controller = window.YTDanmaku && window.YTDanmaku._activeOverlayController;
+        const st = controller ? controller.getState() : null;
+        statusLog.textContent = msg + (st ? ' | state=' + JSON.stringify({
+          chatStatus: st.chatStatus,
+          rendered: st.renderedCount,
+          queue: st.engineStats.queueLength,
+          lanes: st.engineStats.laneCount,
+          xssTriggered: Boolean(window.__xssTriggered),
+        }) : '');
+        if (st) {
+          statusIndicator.textContent = '状態: ' + st.chatStatus;
+        }
+      }
+
+      function getChatIframe() {
+        return document.getElementById('chatframe');
+      }
+
+      function appendMockMessage(opts) {
+        const iframe = getChatIframe();
+        if (!iframe || !iframe.contentWindow || typeof iframe.contentWindow.__pushMockMessage !== 'function') {
+          log('chat iframe not ready');
+          return;
+        }
+        iframe.contentWindow.__pushMockMessage(opts);
+      }
+
+      document.getElementById('btnSendOne').addEventListener('click', () => {
+        commentSeq += 1;
+        appendMockMessage({ id: 'live-' + commentSeq, text: 'こんにちは！コメント #' + commentSeq });
+        log('通常コメントを送信');
+      });
+
+      document.getElementById('btnSendRepeat').addEventListener('click', () => {
+        for (let i = 0; i < 3; i += 1) {
+          commentSeq += 1;
+          appendMockMessage({ id: 'repeat-' + commentSeq, text: '草' });
+        }
+        log('同一テキスト（別ID）を3件送信');
+      });
+
+      document.getElementById('btnSendEmoji').addEventListener('click', () => {
+        commentSeq += 1;
+        appendMockMessage({
+          id: 'emoji-' + commentSeq,
+          text: 'ナイスプレイ',
+          emojis: ['🎉', '😂', ':_custom_star:'],
+        });
+        log('絵文字付きコメントを送信');
+      });
+
+      document.getElementById('btnSendBurst').addEventListener('click', () => {
+        for (let i = 0; i < 50; i += 1) {
+          commentSeq += 1;
+          appendMockMessage({ id: 'burst-' + commentSeq, text: '88888888 バースト #' + (i + 1) });
+        }
+        log('50件のバーストコメントを送信');
+      });
+
+      document.getElementById('btnSendXss').addEventListener('click', () => {
+        commentSeq += 1;
+        appendMockMessage({
+          id: 'xss-' + commentSeq,
+          text: '<img src=x onerror="window.__xssTriggered=true"><script>window.__xssTriggered=true<\/script>',
+        });
+        log('悪意あるHTML文字列を送信（テキストとして安全表示され、実行されないこと）');
+      });
+
+      document.getElementById('btnSpoof').addEventListener('click', () => {
+        window.postMessage({
+          channel: 'yt-danmaku-v1',
+          type: 'chat-message',
+          sessionToken: 'forged-token',
+          text: 'SPOOFED_MESSAGE',
+          id: 'spoof-1',
+        }, window.location.origin);
+        log('不正な送信元からのpostMessageを送信（無視されること）');
+      });
+
+      document.getElementById('btnTheater').addEventListener('click', () => {
+        layout.classList.toggle('theater-mode');
+        const controller = window.YTDanmaku && window.YTDanmaku._activeOverlayController;
+        if (controller) controller.handleResizeOrFullscreen();
+        log('シアターモード切替');
+      });
+
+      document.getElementById('btnFullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          moviePlayer.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      document.getElementById('btnNavigate').addEventListener('click', () => {
+        videoCounter += 1;
+        const nextUrl = window.location.origin + '/watch?v=fixtureVid' + videoCounter;
+        videoLabel.textContent = 'fixtureVid' + videoCounter;
+        const controller = window.YTDanmaku && window.YTDanmaku._activeOverlayController;
+        if (controller) {
+          controller.handleNavigation(nextUrl);
+        }
+        log('SPA遷移をシミュレート: ' + nextUrl);
+      });
+
+      function mountIframe(mode) {
+        chatMode = mode;
+        const host = document.getElementById('chatFrameHost');
+        host.removeAttribute('collapsed');
+        host.hidden = false;
+        while (host.firstChild) {
+          host.removeChild(host.firstChild);
+        }
+        const iframe = document.createElement('iframe');
+        iframe.id = 'chatframe';
+        iframe.title = 'Mock YouTube Live Chat';
+        iframe.src = './mock-chat-frame.html?mode=' + encodeURIComponent(mode) + '&t=' + Date.now();
+        host.appendChild(iframe);
+      }
+
+      document.getElementById('btnReplaceIframe').addEventListener('click', () => {
+        mountIframe(chatMode);
+        log('iframe#chatframe を再生成しました');
+      });
+
+      document.getElementById('btnToggleUnavailable').addEventListener('click', () => {
+        const host = document.getElementById('chatFrameHost');
+        if (host.hasAttribute('collapsed')) {
+          host.removeAttribute('collapsed');
+          log('ライブチャットを再有効化');
+        } else {
+          host.setAttribute('collapsed', '');
+          log('ライブチャット無効状態をシミュレート');
+        }
+        const controller = window.YTDanmaku && window.YTDanmaku._activeOverlayController;
+        if (controller) controller.syncChatIframe();
+      });
+
+      document.getElementById('btnReplayMode').addEventListener('click', () => {
+        mountIframe(chatMode === 'live' ? 'replay' : 'live');
+        log('チャットモード切替: ' + chatMode);
+      });
+
+      function syncSettingsFromBar() {
+        const controller = window.YTDanmaku && window.YTDanmaku._activeOverlayController;
+        if (!controller) return;
+        controller.applySettings({
+          enabled: document.getElementById('optEnabled').checked,
+          fontSize: Number(document.getElementById('optFontSize').value),
+          speed: Number(document.getElementById('optSpeed').value),
+          opacity: Number(document.getElementById('optOpacity').value),
+          maxComments: Number(document.getElementById('optMax').value),
+          color: document.getElementById('optColor').value,
+        });
+        log('設定をリアルタイム反映しました');
+      }
+
+      ['optEnabled', 'optFontSize', 'optSpeed', 'optOpacity', 'optMax', 'optColor'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', syncSettingsFromBar);
+        document.getElementById(id).addEventListener('change', syncSettingsFromBar);
+      });
+
+      setInterval(() => log('監視中'), 1500);
+    })();
+  </script>
+</body>
+</html>

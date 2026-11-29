@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja" data-yt-danmaku-fixture-chat="true">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mock YouTube Live Chat Frame</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 10px;
+      background: #171b22;
+      color: #e6ebf5;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      font-size: 13px;
+    }
+    .header {
+      font-weight: 700;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #2b3342;
+      color: #9fb3d9;
+    }
+    yt-live-chat-item-list-renderer {
+      display: block;
+    }
+    #items {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    yt-live-chat-text-message-renderer {
+      display: block;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: #202632;
+    }
+    .emoji-placeholder {
+      display: inline-block;
+      margin: 0 2px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <div class="header" id="chatModeHeader">Mock Live Chat</div>
+  <yt-live-chat-item-list-renderer>
+    <div id="items">
+      <!-- Initial history messages: should NEVER flood the video overlay on mount -->
+      <yt-live-chat-text-message-renderer id="initial-history-1">
+        <span id="message">初期履歴コメント1（画面に流れないこと）</span>
+      </yt-live-chat-text-message-renderer>
+      <yt-live-chat-text-message-renderer id="initial-history-2">
+        <span id="message">初期履歴コメント2（画面に流れないこと）</span>
+      </yt-live-chat-text-message-renderer>
+    </div>
+  </yt-live-chat-item-list-renderer>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get('mode') === 'replay' ? 'replay' : 'live';
+      document.getElementById('chatModeHeader').textContent =
+        mode === 'replay' ? 'Mock Live Chat Replay' : 'Mock Live Chat';
+      if (mode === 'replay') {
+        try {
+          window.history.replaceState(null, '', window.location.pathname + '?live_chat_replay=1');
+        } catch (_err) {
+          // Ignore on file:// origins.
+        }
+      }
+
+      window.__pushMockMessage = function (opts) {
+        const items = document.getElementById('items');
+        const renderer = document.createElement('yt-live-chat-text-message-renderer');
+        if (opts && opts.id) {
+          renderer.id = opts.id;
+        }
+        const msgSpan = document.createElement('span');
+        msgSpan.id = 'message';
+        if (opts && opts.text) {
+          msgSpan.appendChild(document.createTextNode(opts.text));
+        }
+        if (opts && Array.isArray(opts.emojis)) {
+          for (let i = 0; i < opts.emojis.length; i += 1) {
+            const img = document.createElement('img');
+            img.className = 'emoji emoji-placeholder';
+            img.alt = opts.emojis[i];
+            msgSpan.appendChild(img);
+          }
+        }
+        renderer.appendChild(msgSpan);
+        items.appendChild(renderer);
+      };
+    })();
+  </script>
+  <script src="../extension/src/shared/message.js"></script>
+  <script src="../extension/src/content/chat-observer.js"></script>
+</body>
+</html>

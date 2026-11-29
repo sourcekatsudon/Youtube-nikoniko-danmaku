@@ -1,0 +1,77 @@
+.ytd-danmaku-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 35;
+  contain: layout style;
+}
+
+.ytd-danmaku-overlay.ytd-danmaku-hidden {
+  display: none !important;
+}
+
+.ytd-danmaku-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  pointer-events: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow:
+    -1.5px -1.5px 0 rgba(0, 0, 0, 0.92),
+     1.5px -1.5px 0 rgba(0, 0, 0, 0.92),
+    -1.5px  1.5px 0 rgba(0, 0, 0, 0.92),
+     1.5px  1.5px 0 rgba(0, 0, 0, 0.92),
+     0      2px   4px rgba(0, 0, 0, 0.78);
+  will-change: transform;
+  transform: translate3d(var(--ytd-start-x, 1280px), 0, 0);
+  animation-name: ytd-danmaku-scroll;
+  animation-duration: var(--ytd-duration, 6500ms);
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.ytd-danmaku-paused .ytd-danmaku-item {
+  animation-play-state: paused !important;
+}
+
+@keyframes ytd-danmaku-scroll {
+  from {
+    transform: translate3d(var(--ytd-start-x, 1280px), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--ytd-end-x, -400px), 0, 0);
+  }
+}
+
+.ytd-danmaku-status {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.78);
+  color: #f5f5f5;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none !important;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ytd-danmaku-status.ytd-danmaku-status-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
