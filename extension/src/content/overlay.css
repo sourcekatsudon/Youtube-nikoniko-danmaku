@@ -75,3 +75,50 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+/* Native video controls: always independent of the danmaku overlay. */
+.ytd-danmaku-toggle {
+  box-sizing: border-box;
+  position: relative;
+  width: 48px !important;
+  min-width: 42px;
+  height: 100%;
+  padding: 0 4px !important;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  vertical-align: top;
+  cursor: pointer;
+  pointer-events: auto !important;
+  text-shadow: 0 1px 2px #000;
+  opacity: .85;
+}
+.ytd-danmaku-toggle[aria-pressed="true"] {
+  opacity: 1;
+}
+.ytd-danmaku-toggle[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 9px;
+  right: 9px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ff0033;
+}
+.ytd-danmaku-toggle[aria-pressed="false"] {
+  opacity: .55;
+}
+.ytd-danmaku-toggle:hover,
+.ytd-danmaku-toggle:focus-visible {opacity: 1;}
+.ytd-danmaku-toggle:focus-visible {outline: 2px solid #fff; outline-offset: -3px;}
+.ytd-danmaku-toggle.ytd-danmaku-toggle-fallback {
+  position: absolute;
+  z-index: 70;
+  top: 10px;
+  right: 10px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(0,0,0,.75);
+}

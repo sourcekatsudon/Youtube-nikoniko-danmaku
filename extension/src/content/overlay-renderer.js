@@ -134,6 +134,14 @@
     const vod = !fixtureMode && globalScope.YTDanmaku?.Vod ? globalScope.YTDanmaku.Vod.createSource({window:win,document:doc}) : null;
     let wasVod = false;
     let vodNavigating = false;
+    const playerToggle = globalScope.YTDanmaku?.PlayerToggle?.createPlayerToggle({
+      document: doc,
+      onToggle(enabled) {
+        if (destroyed) return;
+        applySettings({...settings, enabled});
+        Settings.saveSettings(settings, storageOverride);
+      }
+    });
 
     function getViewportSize(el) {
       if (!el) {
@@ -230,6 +238,7 @@
     }
 
     function applySettingsToExistingDom() {
+      playerToggle?.sync(settings.enabled);
       if (!overlayEl) {
         return;
       }
@@ -379,7 +388,13 @@
       }
       const nextPlayer = findPlayerElement(doc);
       if (!nextPlayer) {
+        playerToggle?.remove();
         return false;
+      }
+      if (fixtureMode || (navTracker.getCurrent().isWatchPage && !vodNavigating)) {
+        playerToggle?.mount(nextPlayer, settings.enabled);
+      } else {
+        playerToggle?.remove();
       }
 
       if (nextPlayer !== playerEl || !overlayEl || overlayEl.parentNode !== nextPlayer) {
@@ -594,6 +609,7 @@
       hideStatusNotice();
       setChatStatus(Navigation.CHAT_STATUS.UNAVAILABLE, false);
 
+      if (!transition.current.isWatchPage && !fixtureMode) playerToggle?.remove();
       if (transition.current.isWatchPage || fixtureMode) {
         ensureOverlayMounted();
         updateViewport();
@@ -621,6 +637,7 @@
 
     function handleNavigateStart() {
       vodNavigating=true;
+      playerToggle?.remove();
       if(vod)vod.reset();
       wasVod=false;
       clearRenderedComments();
@@ -692,6 +709,7 @@
         return;
       }
       destroyed = true;
+      playerToggle?.remove();
       if(vod)vod.reset();
       clearRenderedComments();
       hideStatusNotice();
